@@ -384,10 +384,15 @@ build_deps()
             echo "Compiling $ARCH_OPTION libadrenotools"
             mkdir -p "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
             mkdir -p "$DIRNAME/mesa/arm64-v8a"
-            git clone "$DIRNAME/../lib/libadrenotools" "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
+            cp -a "$DIRNAME/../lib/libadrenotools/." "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
 
             cd "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
-            git submodule update --init
+            # The dependency tarball ships libadrenotools without .git and with an
+            # empty linkernsbypass submodule folder, so fetch that one directly.
+            if [ -z "$(ls -A lib/linkernsbypass 2>/dev/null)" ]; then
+                rm -rf lib/linkernsbypass
+                git clone --depth 1 https://github.com/bylaws/liblinkernsbypass lib/linkernsbypass
+            fi
             cmake . -DCMAKE_TOOLCHAIN_FILE=../../../cmake/Toolchain-android.cmake \
                     -DHOST=$HOST -DARCH=$ARCH -DCMAKE_C_FLAGS="-fpic -O3 -g"      \
                     -DCMAKE_CXX_FLAGS="-fpic -O3 -g"                              \
