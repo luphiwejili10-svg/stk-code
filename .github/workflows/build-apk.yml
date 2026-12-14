@@ -1,0 +1,99 @@
+# Builds an Android APK of this fork in the cloud (GitHub Actions).
+# Run it manually: Actions tab -> "build-apk" -> Run workflow.
+# The finished APK is attached to the run under "Artifacts".
+
+name: build-apk
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: 'CPU architecture (aarch64 = nearly all modern phones)'
+        default: 'aarch64'
+        type: choice
+        options:
+          - aarch64
+          - armv7
+          - x86_64
+          - all
+      build_type:
+        description: 'Build type'
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+  push:
+    branches:
+      - gt3-android-build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      COMPILE_ARCH: ${{ github.event.inputs.arch || 'aarch64' }}
+      BUILD_TYPE: ${{ github.event.inputs.build_type || 'debug' }}
+      STK_NDK_VERSION: 28.1.13356709
+      STK_TARGET_ANDROID_SDK: 35
+      STK_MIN_ANDROID_SDK: 21
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake make python3 python3-pip \
+            python3-packaging python3-mako flex bison imagemagick cmake meson \
+            vorbis-tools pngquant advancecomp libjpeg-progs optipng \
+            libtool pkg-config nasm gettext
+
+      - name: Install Android NDK and build-tools
+        run: |
+          export SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-${STK_TARGET_ANDROID_SDK}" \
+            "build-tools;35.0.0" \
+            "ndk;${STK_NDK_VERSION}"
+          echo "SDK_PATH=$SDK" >> "$GITHUB_ENV"
+          echo "NDK_PATH=$SDK/ndk" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS_VER=35.0.0" >> "$GITHUB_ENV"
+
+      - name: Download Android library sources
+        run: |
+          wget -q https://github.com/supertuxkart/dependencies/releases/download/preview/dependencies-android-src.tar.xz
+          tar xf dependencies-android-src.tar.xz -C lib
+          rm dependencies-android-src.tar.xz
+
+      - name: Download game assets
+        run: |
+          # make-assets expects the assets in ../../stk-assets relative to android/
+          mkdir -p ../stk-assets
+          wget -q https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-full.zip
+          unzip -q stk-assets-full.zip -d ../stk-assets
+          rm stk-assets-full.zip
+
+      - name: Generate assets
+        working-directory: android
+        run: ./generate_assets.sh
+
+      - name: Build native dependencies
+        working-directory: android
+        run: ./make_deps.sh
+
+      - name: Build APK
+        working-directory: android
+        run: ./make.sh
+
+      - name: Locate APK
+        run: |
+          find android -name '*.apk' -print
+          mkdir -p out
+          find android -name '*.apk' -exec cp {} out/ \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stk-gt3-apk-${{ env.COMPILE_ARCH }}-${{ env.BUILD_TYPE }}
+          path: out/*.apk
+          if-no-files-found: error
