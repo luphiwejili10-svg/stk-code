@@ -1,26 +1,15 @@
 # Builds an Android APK of this fork in the cloud (GitHub Actions).
-# Run it manually: Actions tab -> "build-apk" -> Run workflow.
-# The finished APK is attached to the run under "Artifacts".
+# Runs on every push to the gt3-android-build branch, or manually:
+# Actions tab -> "build-apk" -> Run workflow.
+# Finished APKs are attached to the run under "Artifacts".
+#
+# aarch64  = real phones/tablets (what you install)
+# x86_64   = same game built for an emulator, which is then started on the
+#            build server so we get a real crash log without needing a phone.
 
 name: build-apk
 on:
   workflow_dispatch:
-    inputs:
-      arch:
-        description: 'CPU architecture (aarch64 = nearly all modern phones)'
-        default: 'aarch64'
-        type: choice
-        options:
-          - aarch64
-          - armv7
-          - x86_64
-          - all
-      build_type:
-        description: 'Build type'
-        default: 'debug'
-        type: choice
-        options:
-          - debug
   push:
     branches:
       - gt3-android-build
@@ -28,10 +17,18 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            abi: arm64-v8a
+          - arch: x86_64
+            abi: x86_64
     env:
-      COMPILE_ARCH: ${{ github.event.inputs.arch || 'aarch64' }}
-      BUILD_TYPE: ${{ github.event.inputs.build_type || 'debug' }}
+      COMPILE_ARCH: ${{ matrix.arch }}
+      BUILD_TYPE: debug
       STK_NDK_VERSION: 28.1.13356709
       STK_TARGET_ANDROID_SDK: 35
       STK_MIN_ANDROID_SDK: 21
@@ -71,9 +68,19 @@ jobs:
           tar xf dependencies-android-src.tar.xz -C lib
           rm dependencies-android-src.tar.xz
 
+      # The native libraries take ~25 min to build and only change when
+      # make_deps.sh changes, so keep them between runs.
+      - name: Restore native library cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/deps-${{ matrix.abi }}
+            android/mesa
+          key: native-deps-${{ matrix.abi }}-${{ hashFiles('android/make_deps.sh') }}
+
       - name: Download game assets
         run: |
-          # make-assets expects the assets in ../../stk-assets relative to android/
+          # generate_assets.sh expects the assets in ../../stk-assets relative to android/
           mkdir -p ../stk-assets
           wget -q https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-full.zip
           unzip -q stk-assets-full.zip -d ../stk-assets
@@ -97,8 +104,42 @@ jobs:
           mkdir -p out
           find android -name '*.apk' -exec cp {} out/ \;
 
+      - name: Inspect APK
+        run: .github/scripts/inspect-apk.sh out/android-debug.apk "$NDK_PATH/$STK_NDK_VERSION"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: stk-gt3-apk-${{ env.COMPILE_ARCH }}-${{ env.BUILD_TYPE }}
+          name: stk-gt3-apk-${{ matrix.arch }}-${{ env.BUILD_TYPE }}
           path: out/*.apk
           if-no-files-found: error
+
+      # Emulator run (x86_64 build only): launches the game and prints the log.
+      - name: Enable KVM
+        if: matrix.arch == 'x86_64'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run game in emulator
+        if: matrix.arch == 'x86_64'
+        uses: reactivecircus/android-emulator-runner@v2.33.0
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          disk-size: 8G
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: .github/scripts/emulator-test.sh out/android-debug.apk
+
+      - name: Save emulator logs
+        if: always() && matrix.arch == 'x86_64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-logs
+          path: |
+            logcat-full.txt
+            screen.png
+          if-no-files-found: ignore
