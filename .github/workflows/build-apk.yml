@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - gt3-android-build
+      - gt3-matched
 
 jobs:
   build:
@@ -91,7 +92,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: android/assets
-          key: generated-assets-v1
+          key: generated-assets-v2-oct2026
 
       - name: Generate assets
         if: steps.assets-cache.outputs.cache-hit != 'true'
