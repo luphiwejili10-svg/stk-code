@@ -86,7 +86,15 @@ jobs:
           unzip -q stk-assets-full.zip -d ../stk-assets
           rm stk-assets-full.zip
 
+      - name: Restore generated assets cache
+        id: assets-cache
+        uses: actions/cache@v4
+        with:
+          path: android/assets
+          key: generated-assets-v1
+
       - name: Generate assets
+        if: steps.assets-cache.outputs.cache-hit != 'true'
         working-directory: android
         run: ./generate_assets.sh
 
