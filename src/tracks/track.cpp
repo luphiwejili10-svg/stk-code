@@ -18,6 +18,7 @@
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "tracks/track.hpp"
+#include "gt3/gt3_config.hpp"
 
 #include "addons/addon.hpp"
 #include "audio/music_manager.hpp"
@@ -2769,6 +2770,11 @@ void Track::itemCommand(const XMLNode *node)
     else if(name=="small-nitro") type = Item::ITEM_NITRO_SMALL;
     else if(name=="easter-egg" ) type = Item::ITEM_EASTER_EGG;
     else                         type = Item::ITEM_NITRO_BIG;
+
+    // GT3 mod: racing only, no pickups or power-ups on the track.
+    if (GT3::NO_ITEMS && type != Item::ITEM_EASTER_EGG)
+        return;
+
     Vec3 xyz;
     // Set some kind of default in case Y is not defined in the file
     // (with the new track exporter it always is defined anyway).
