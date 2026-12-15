@@ -72,7 +72,8 @@ jobs:
       # The native libraries take ~25 min to build and only change when
       # make_deps.sh changes, so keep them between runs.
       - name: Restore native library cache
-        uses: actions/cache@v4
+        id: deps-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             android/deps-${{ matrix.abi }}
@@ -103,9 +104,29 @@ jobs:
         working-directory: android
         run: ./make_deps.sh
 
+      # Save right after a successful build so a later failure doesn't lose it.
+      - name: Save native library cache
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            android/deps-${{ matrix.abi }}
+            android/mesa
+          key: native-deps-${{ matrix.abi }}-${{ hashFiles('android/make_deps.sh') }}
+
+      # Maven Central sometimes answers "429 Too Many Requests" to CI machines,
+      # and make.sh does not report Gradle failures, so retry until an APK exists.
       - name: Build APK
         working-directory: android
-        run: ./make.sh
+        run: |
+          for attempt in 1 2 3 4 5; do
+            ./make.sh
+            if find . -name '*.apk' | grep -q .; then exit 0; fi
+            echo "No APK produced (attempt $attempt), retrying in $((attempt*60))s"
+            sleep $((attempt*60))
+          done
+          echo "APK build failed after retries"
+          exit 1
 
       - name: Locate APK
         run: |
