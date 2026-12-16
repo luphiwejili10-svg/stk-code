@@ -401,6 +401,26 @@
             <slipstream length="*1.1" collect-time="*1.1"
                    duration-factor="*0.6" fade-out-time="*1" />
         </characteristic>
+        <!-- GT3 mod: real-world scale. Mass 1300 kg, top speed 78 m/s (281 km/h),
+             about 8.8 m/s^2 in first gear (0-100 km/h in roughly 3.5 s).
+             Linear damping acts as the air drag that sets the top speed.
+             No nitro, no drift boost, no leaning, no rocket start. -->
+        <characteristic name="gt3">
+            <turn radius="0:6.0 10:12 25:45 45:140 70:330 90:520" />
+            <engine power="4400" max-speed="78" generic-max-speed="78"
+                    brake-factor="25" brake-time-increase="2"
+                    max-speed-reverse-ratio="0.1" />
+            <gear switch-ratio="0.18 0.32 0.46 0.62 0.80 4"
+                  power-increase="2.6 2.2 1.85 1.55 1.3 1.1" />
+            <mass value="1300" />
+            <suspension stiffness="280" rest="0.12" travel="0.12"
+                        exp-spring-response="false" max-force="120000" />
+            <stability chassis-linear-damping="0.04" />
+            <lean max="0.0" speed="0.0" />
+            <skid enabled="false" />
+            <startup boost="0 0" />
+            <nitro engine-force="0" engine-mult="1" max-speed-increase="0" max="0" />
+        </characteristic>
     </kart-types>
 
     <!-- Per-player settings/handicaps (or boosts) -->

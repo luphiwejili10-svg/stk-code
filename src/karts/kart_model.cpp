@@ -130,6 +130,12 @@ KartModel::KartModel(bool is_master)
     m_mesh       = NULL;
     m_hat_mesh   = NULL;
     m_hat_location = NULL;
+    m_steering_model = NULL;
+    m_steering_position = Vec3(0, 0, 0);
+    m_steering_tilt = 20.0f;
+    m_steering_lock = 270.0f;
+    m_steering_pivot = NULL;
+    m_steering_node  = NULL;
 
     for(unsigned int i=0; i<4; i++)
     {
@@ -202,6 +208,14 @@ void KartModel::loadInfo(const XMLNode &node)
         loadWheelInfo(*wheels_node, "front-left",  1);
         loadWheelInfo(*wheels_node, "rear-right",  2);
         loadWheelInfo(*wheels_node, "rear-left",   3);
+    }
+
+    if(const XMLNode *sw_node=node.getNode("steering-wheel"))
+    {
+        sw_node->get("model",    &m_steering_filename);
+        sw_node->get("position", &m_steering_position);
+        sw_node->get("tilt",     &m_steering_tilt    );
+        sw_node->get("lock",     &m_steering_lock    );
     }
 
     m_nitro_emitter_position[0] = Vec3 (0,0.1f,0);
@@ -287,6 +301,15 @@ KartModel::~KartModel()
             if (m_wheel_model[i]->getReferenceCount() == 1)
                 irr_driver->removeMeshFromCache(m_wheel_model[i]);
         }
+    }
+
+    if (m_steering_node)  m_steering_node->drop();
+    if (m_steering_pivot) m_steering_pivot->drop();
+    if (m_is_master && m_steering_model)
+    {
+        irr_driver->dropAllTextures(m_steering_model);
+        if (m_steering_model->getReferenceCount() == 1)
+            irr_driver->removeMeshFromCache(m_steering_model);
     }
 
     for(size_t i=0; i<m_speed_weighted_objects.size(); i++)
@@ -405,6 +428,12 @@ KartModel* KartModel::makeCopy(std::shared_ptr<GE::GERenderInfo> ri)
         km->m_dampen_suspension_amplitude[i]= m_dampen_suspension_amplitude[i];
     }
 
+    km->m_steering_model    = m_steering_model;
+    km->m_steering_filename = m_steering_filename;
+    km->m_steering_position = m_steering_position;
+    km->m_steering_tilt     = m_steering_tilt;
+    km->m_steering_lock     = m_steering_lock;
+
     km->m_speed_weighted_objects.resize(m_speed_weighted_objects.size());
     for(size_t i=0; i<m_speed_weighted_objects.size(); i++)
     {
@@ -493,6 +522,19 @@ scene::ISceneNode* KartModel::attachModel(bool animated_models, bool human_playe
         m_wheel_node[i]->setName(debug_name.c_str());
 #endif
         m_wheel_node[i]->setPosition(m_wheel_graphics_position[i].toIrrVector());
+    }
+
+    // GT3 mod: steering wheel in the cockpit. The pivot holds the tilt, the
+    // child node holds the steering rotation (about the wheel's own axis).
+    if (m_steering_model)
+    {
+        m_steering_pivot = irr_driver->getSceneManager()->addEmptySceneNode(node);
+        m_steering_pivot->setPosition(m_steering_position.toIrrVector());
+        m_steering_pivot->setRotation(core::vector3df(m_steering_tilt, 0, 0));
+        m_steering_pivot->grab();
+        m_steering_node = irr_driver->addMesh(m_steering_model, "steering",
+                                              m_steering_pivot, getRenderInfo());
+        m_steering_node->grab();
     }
 
     // Attach the speed weighted objects + set the animation state
@@ -825,6 +867,21 @@ bool KartModel::loadModels(const KartProperties &kart_properties)
         if (GUIEngine::isNoGraphics())
             m_wheel_model[i]->freeMeshVertexBuffer();
     }   // for i<4
+
+    if (!m_steering_filename.empty())
+    {
+        m_steering_model = irr_driver->getMesh(
+            kart_properties.getKartDir() + m_steering_filename);
+        if (m_steering_model)
+        {
+#ifndef SERVER_ONLY
+            SP::uploadSPM(m_steering_model);
+#endif
+            irr_driver->grabAllTextures(m_steering_model);
+            if (GUIEngine::isNoGraphics())
+                m_steering_model->freeMeshVertexBuffer();
+        }
+    }
 
     return true;
 }   // loadModels
@@ -1264,6 +1321,11 @@ void KartModel::update(float dt, float distance, float steer, float speed,
                        float current_lean_angle, int gt_replay_index)
 {
     core::vector3df wheel_steer(0, steer*30.0f, 0);
+
+    // GT3 mod: front wheels turn towards +x for positive steer, so the top of
+    // the steering wheel turns the same way (negative rotation about z).
+    if (m_steering_node)
+        m_steering_node->setRotation(core::vector3df(0, 0, -steer*m_steering_lock));
 
     for(unsigned int i=0; i<4; i++)
     {

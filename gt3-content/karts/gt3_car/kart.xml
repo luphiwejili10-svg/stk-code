@@ -5,7 +5,7 @@
       icon-file         = "gt3_icon.png"
       minimap-icon-file = "gt3_icon.png"
       shadow-file       = "gt3_shadow.png"
-      type              = "medium"
+      type              = "gt3"
       groups            = "standard"
       rgb               = "0.80 0.05 0.05" >
   <sounds engine = "large"/>
@@ -15,6 +15,7 @@
     <rear-left   position = "-0.840 0.360 -1.350" model = "wheel-rear-left.spm"   />
     <rear-right  position = "0.840 0.360 -1.350" model = "wheel-rear-right.spm"  />
   </wheels>
+  <steering-wheel model="steering_wheel.spm" position="-0.12 0.78 0.36" tilt="22" lock="270"/>
   <nitro-emitter>
     <nitro-emitter-a position = "0.30 0.45 -2.2" />
     <nitro-emitter-b position = "-0.30 0.45 -2.2" />

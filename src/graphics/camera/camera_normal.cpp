@@ -18,6 +18,7 @@
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "graphics/camera/camera_normal.hpp"
+#include "gt3/gt3_config.hpp"
 
 #include "audio/sfx_manager.hpp"
 #include "config/stk_config.hpp"
@@ -324,6 +325,35 @@ void CameraNormal::update(float dt)
 {
     Camera::update(dt);
     if(!m_kart) return;
+
+    // GT3 mod: cockpit view. Only in the normal driving mode, so look-back,
+    // falling and the finish cameras keep working as before.
+    if (GT3::FIRST_PERSON && getMode() == CM_NORMAL)
+    {
+        m_camera->setNearValue(0.1f);
+        // Use the visual node, not the physics body: the node already has
+        // the ride-height offset, suspension movement and body roll, so the
+        // eye stays where the modelled seat is.
+        scene::ISceneNode *knode = m_kart->getNode();
+        knode->updateAbsolutePosition();
+        const core::matrix4 &m = knode->getAbsoluteTransformation();
+        core::vector3df eye_i(GT3::EYE_X, GT3::EYE_Y, GT3::EYE_Z);
+        core::vector3df tgt_i(GT3::EYE_X, GT3::EYE_Y - 0.6f, GT3::EYE_Z + 30.0f);
+        core::vector3df up_i(0, 1, 0);
+        m.transformVect(eye_i);
+        m.transformVect(tgt_i);
+        m.rotateVect(up_i);
+        Vec3 eye(eye_i), target(tgt_i), up(up_i);
+        m_camera->setPosition(eye.toIrrVector());
+        m_camera->setTarget(target.toIrrVector());
+        m_camera->setUpVector(up.toIrrVector());
+        if (RaceManager::get()->getNumLocalPlayers() < 2)
+        {
+            SFXManager::get()->positionListener(m_camera->getPosition(),
+                                      target - eye, Vec3(0, 1, 0));
+        }
+        return;
+    }
 
     m_camera->setNearValue(1.0f);
 

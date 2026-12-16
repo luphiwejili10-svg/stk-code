@@ -298,6 +298,15 @@ private:
     /** The four scene nodes the wheels are attached to */
     scene::ISceneNode *m_wheel_node[4];
 
+    /** GT3 mod: optional cockpit steering wheel (see kart.xml <steering-wheel>). */
+    scene::IMesh      *m_steering_model;
+    std::string        m_steering_filename;
+    Vec3               m_steering_position;
+    float              m_steering_tilt;   // degrees, top of the wheel leaning away
+    float              m_steering_lock;   // degrees of wheel rotation at full steer
+    scene::ISceneNode *m_steering_pivot;
+    scene::ISceneNode *m_steering_node;
+
     /** Filename of the wheel models. */
     std::string   m_wheel_filename[4];
 
