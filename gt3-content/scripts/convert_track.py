@@ -79,9 +79,10 @@ for k in sorted(cps):
 
 # ---- scene.xml
 sx=['<?xml version="1.0"?>','<scene>',f'  <track model="main.spm" x="0" y="0" z="0">','  </track>']
-sx.append('  <object type="mesh" model="walls.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="static"/>')
+for g in ('walls','pits'):
+    sx.append(f'  <object type="mesh" model="{g}.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="static"/>')
 for g in groups:
-    if g in('main','walls'): continue
+    if g in('main','walls','pits'): continue
     sx.append(f'  <object type="mesh" model="{g}.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>')
 sx+=['  <sun fog="true" fog-color="170 195 225" fog-max="0.6" fog-start="400.0" fog-end="3500.0" xyz="-300 600 -200" sun-diffuse="255 244 225" ambient="120 125 135"/>',
  '  <sky-color rgb="140 185 235"/>','  <camera far="4500.0"/>',

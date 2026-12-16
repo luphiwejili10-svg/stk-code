@@ -14,7 +14,10 @@ def write_png(path, w, h, rgba):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath='/tmp/claude-0/gt3car/GT3_Car_1to1/GT3_LowPoly.glb')
 root = bpy.data.objects['GT3_Car']
-root.rotation_euler[2] += math.pi   # nose to +Y (README)
+# glb import leaves the nose at -Y (headlights at y=-1.94); STK needs +Y. The root uses
+# quaternion rotation mode, so switch mode before setting the Euler rotation.
+root.rotation_mode='XYZ'
+root.rotation_euler=(0,0,math.pi)
 bpy.context.view_layer.update()
 
 def lin2srgb(c):
@@ -59,10 +62,13 @@ body = join([bpy.data.objects[n] for n in body_names], 'body')
 wheels = {}
 for w in ['FL','FR','RL','RR']:
     parts = [o for o in bpy.data.objects if o.type=='MESH' and o.name.endswith('_'+w)]
-    # hub position in blender world after 180° rotation
-    x = -0.84 if w[1]=='L' else 0.84
-    y = 1.35 if w[0]=='F' else -1.35
-    wheels[w] = (join(parts, 'wheel_'+w, mathutils.Vector((x, y, 0.36))), (x, y, 0.36))
+    rub = [o for o in parts if 'Rubber' in o.name][0]
+    vs = [rub.matrix_world @ v.co for v in rub.data.vertices]
+    ctr = mathutils.Vector(tuple((min(v[i] for v in vs)+max(v[i] for v in vs))/2 for i in range(3)))
+    # side/end from real geometry, not from the (inconsistent) names
+    key = ('front' if ctr.y > 0 else 'rear') + '-' + ('left' if ctr.x < 0 else 'right')
+    wheels[key] = (join(parts, 'wheel_'+key, ctr), ctr)
+print('WHEELS', {k:tuple(round(c,3) for c in v[1]) for k,v in wheels.items()})
 
 def export(objs, fname):
     bpy.ops.object.select_all(action='DESELECT')
@@ -70,8 +76,15 @@ def export(objs, fname):
     bpy.ops.screen.spm_export(filepath=os.path.join(OUT, fname), selection_type='selected')
 
 export([body], 'gt3_car.spm')
-names = {'FL':'wheel-front-left','FR':'wheel-front-right','RL':'wheel-rear-left','RR':'wheel-rear-right'}
-for w,(o,_) in wheels.items(): export([o], names[w]+'.spm')
+for k,(o,_) in wheels.items(): export([o], 'wheel-'+k+'.spm')
+# write kart.xml from the real hub centres (STK coords = x, z, y)
+def P(k):
+    c=wheels[k][1]; return '%.3f %.3f %.3f'%(c.x,c.z,c.y)
+xml=open(OUT+'/kart.xml').read() if os.path.exists(OUT+'/kart.xml') else ''
+import re
+for k in wheels:
+    xml=re.sub(r'(<%s\s+position\s*=\s*")[^"]*(")'%k, lambda m:m.group(1)+P(k)+m.group(2), xml)
+open(OUT+'/kart.xml','w').write(xml)
 
 bb = [v.co for v in body.data.vertices]
 print('body bounds x', min(v.x for v in bb), max(v.x for v in bb), 'y', min(v.y for v in bb), max(v.y for v in bb), 'z', min(v.z for v in bb), max(v.z for v in bb))
