@@ -13,6 +13,9 @@ for kind in karts tracks; do
     echo "added $kind/$name"
   done
 done
+# The generated-assets cache is older than our data/ edits, so refresh these here.
+for f in kart_characteristics.xml stk_config.xml; do cp -f ../data/$f assets/data/$f; done
+
 mkdir -p assets/data/gui/icons
 cp -a ../gt3-content/gui/. assets/data/gui/icons/
 

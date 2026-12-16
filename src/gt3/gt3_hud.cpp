@@ -51,6 +51,7 @@ namespace
         float fuel = 60.0f;           // litres, provisional
         float fuel_per_lap = 3.2f;
         float tyre_temp[4] = {35, 35, 35, 35};
+        float tyre_wear[4] = {0, 0, 0, 0};   // 0 new .. 1 finished (provisional)
         float last_time = 0.0f;
         float lap_fuel_start = 60.0f;
     } g;
@@ -102,15 +103,6 @@ namespace
         return core::stringw(b);
     }
 
-    video::SColor lerpCol(video::SColor a, video::SColor b, float t)
-    {
-        t = std::max(0.0f, std::min(1.0f, t));
-        return video::SColor(255,
-            (u32)(a.getRed()   + (b.getRed()   - a.getRed())   * t),
-            (u32)(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
-            (u32)(a.getBlue()  + (b.getBlue()  - a.getBlue())  * t));
-    }
-
     const video::SColor WHITE(255, 255, 255, 255);
     const video::SColor DIM(255, 170, 176, 186);
     const video::SColor PANEL(165, 6, 8, 12);
@@ -154,6 +146,7 @@ namespace
                                + accel * v / 40.0f * (front ? 0.3f : 1.0f));
             float cool = (g.tyre_temp[i] - 30.0f) * 0.02f * (1.0f + v / 60.0f);
             g.tyre_temp[i] += (heat - cool) * dt;
+            g.tyre_wear[i] = std::min(1.0f, g.tyre_wear[i] + dt * (0.00002f + 0.00004f * heat));
         }
         g.fuel = std::max(0.0f, g.fuel - v * dt * (0.0005f + 0.0006f * accel));
     }
@@ -200,10 +193,10 @@ namespace
         rect(x - 14, 20, 245, 108, PANEL);
         text(w("BEST"),    x, 26, 100, 30, 22, WHITE);
         text(w("LAST"),    x, 56, 100, 30, 22, WHITE);
-        text(w("CURRENT"), x, 86, 110, 30, 22, WHITE);
-        text(timeStr(g.best), x + 60, 26, lw_ - 60 + 10, 30, 22, WHITE, 2);
-        text(timeStr(g.last), x + 60, 56, lw_ - 60 + 10, 30, 22, WHITE, 2);
-        text(timeStr(cur),    x + 60, 86, lw_ - 60 + 10, 30, 22, WHITE, 2);
+        text(w("CURRENT"), x, 86, 110, 30, 20, WHITE);
+        text(timeStr(g.best), x + 105, 26, lw_ - 105 + 10, 30, 22, WHITE, 2);
+        text(timeStr(g.last), x + 105, 56, lw_ - 105 + 10, 30, 22, WHITE, 2);
+        text(timeStr(cur),    x + 105, 86, lw_ - 105 + 10, 30, 22, WHITE, 2);
 
         if (!g.best_bins.empty() && g.best_bins[bin] > 0.0f && cur > 1.0f)
         {
@@ -329,10 +322,11 @@ namespace
         for (int i = 0; i < 4; i++)
         {
             float T = g.tyre_temp[i];
-            // blue (cold) - green (working range) - red (overheated)
-            video::SColor col = T < 75.0f
-                ? lerpCol(video::SColor(255, 70, 110, 230), video::SColor(255, 60, 200, 70), (T - 35.0f) / 40.0f)
-                : lerpCol(video::SColor(255, 60, 200, 70), video::SColor(255, 230, 50, 40), (T - 85.0f) / 30.0f);
+            // Tyre condition: green = fresh, yellow = worn, red = change tyres.
+            float wear = g.tyre_wear[i];
+            video::SColor col = wear < 0.40f ? video::SColor(255, 60, 200, 70)
+                              : wear < 0.75f ? video::SColor(255, 240, 200, 20)
+                                             : video::SColor(255, 230, 45, 35);
             bool left = (i % 2 == 0);
             float tx = left ? 1160 : 1325;   // temperature text x
             float bx = left ? 1196 : 1296;   // bar column x

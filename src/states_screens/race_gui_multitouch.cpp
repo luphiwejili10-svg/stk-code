@@ -251,21 +251,14 @@ void RaceGUIMultitouch::createRaceGUI()
                             int(btn2_size), int(btn2_size));
     }
 
+    // GT3 mod: pause and rescue sit at the top centre (clear of the GT3 HUD);
+    // there are no nitro, drift or power-up buttons in a GT3 car.
     m_device->addButton(BUTTON_ESCAPE,
-                        int(margin_top), int(margin_small),
+                        int(w / 2 - col_small_size - margin_small / 2), int(margin_small),
                         int(btn_small_size), int(btn_small_size));
     m_device->addButton(BUTTON_RESCUE,
-                        int(margin_top + col_small_size), int(margin_small),
+                        int(w / 2 + margin_small / 2), int(margin_small),
                         int(btn_small_size), int(btn_small_size));
-    m_device->addButton(BUTTON_NITRO,
-                        int(second_column_x), int(h - 2 * col_size),
-                        int(btn_size), int(btn_size));
-    m_device->addButton(BUTTON_SKIDDING,
-                        int(second_column_x), int(h - 1 * col_size),
-                        int(btn_size), int(btn_size));
-    m_device->addButton(BUTTON_FIRE,
-                        int(first_column_x),  int(h - 2 * col_size),
-                        int(btn_size), int(btn_size));
     m_device->addButton(BUTTON_LOOK_BACKWARDS,
                         int(first_column_x), int(h - 1 * col_size),
                         int(btn_size), int(btn_size));

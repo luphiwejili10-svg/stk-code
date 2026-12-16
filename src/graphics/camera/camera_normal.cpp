@@ -328,7 +328,8 @@ void CameraNormal::update(float dt)
 
     // GT3 mod: cockpit view. Only in the normal driving mode, so look-back,
     // falling and the finish cameras keep working as before.
-    if (GT3::FIRST_PERSON && getMode() == CM_NORMAL)
+    if (GT3::FIRST_PERSON && (getMode() == CM_NORMAL || getMode() == CM_FALLING ||
+                              getMode() == CM_REVERSE || getMode() == CM_CLOSEUP))
     {
         m_camera->setNearValue(0.1f);
         // Use the visual node, not the physics body: the node already has
@@ -338,7 +339,8 @@ void CameraNormal::update(float dt)
         knode->updateAbsolutePosition();
         const core::matrix4 &m = knode->getAbsoluteTransformation();
         core::vector3df eye_i(GT3::EYE_X, GT3::EYE_Y, GT3::EYE_Z);
-        core::vector3df tgt_i(GT3::EYE_X, GT3::EYE_Y - 0.6f, GT3::EYE_Z + 30.0f);
+        const float look = getMode() == CM_REVERSE ? -30.0f : 30.0f;   // look back = turn round
+        core::vector3df tgt_i(GT3::EYE_X, GT3::EYE_Y - 0.6f, GT3::EYE_Z + look);
         core::vector3df up_i(0, 1, 0);
         m.transformVect(eye_i);
         m.transformVect(tgt_i);
