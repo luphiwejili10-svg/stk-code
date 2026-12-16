@@ -13,6 +13,9 @@ for kind in karts tracks; do
     echo "added $kind/$name"
   done
 done
+mkdir -p assets/data/gui/icons
+cp -a ../gt3-content/gui/. assets/data/gui/icons/
+
 find assets/* -type d ! -path assets/files.txt | sort | sed 's/$/\//' > tmp1.txt
 find assets/* -type f ! -name files.txt ! -name has_assets.txt | sort > tmp2.txt
 cat tmp1.txt tmp2.txt | sort | sed 's#^assets/##' > assets/files.txt

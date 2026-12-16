@@ -18,6 +18,8 @@
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "states_screens/race_gui.hpp"
+#include "gt3/gt3_config.hpp"
+#include "gt3/gt3_hud.hpp"
 
 using namespace irr;
 
@@ -160,6 +162,7 @@ void RaceGUI::init()
  */
 void RaceGUI::reset()
 {
+    GT3::resetHud();
     RaceGUIBase::reset();
 
     m_animation_states.clear();
@@ -263,6 +266,16 @@ void RaceGUI::calculateMinimapSize()
         m_map_bottom = (int)(irr_driver->getActualScreenSize().Height -
                                                     top_margin - m_map_height);
     }
+
+    if (GT3::NEW_HUD)
+    {
+        // GT3 mod: minimap in the top right corner, as in the HUD reference.
+        const int W = irr_driver->getActualScreenSize().Width;
+        const int H = irr_driver->getActualScreenSize().Height;
+        m_map_height = m_map_width = (int)(H * 0.20f);
+        m_map_left   = W - m_map_width - (int)(W * 0.012f);
+        m_map_bottom = H - m_map_height - (int)(H * 0.015f);
+    }
 }  // calculateMinimapSize
 
 //-----------------------------------------------------------------------------
@@ -312,6 +325,9 @@ void RaceGUI::renderGlobal(float dt)
 
     // Timer etc. are not displayed unless the game is actually started.
     if(!world->isRacePhase()) return;
+
+    // GT3 mod: the GT3 HUD draws its own timing, standings and lap display.
+    if (GT3::NEW_HUD) return;
 
     //drawGlobalTimer checks if it should display in the current phase/mode
     FontDrawer::startBatching();
@@ -392,6 +408,14 @@ void RaceGUI::renderPlayerView(const Camera *camera, float dt)
     drawAllMessages(kart, viewport, scaling);
 
     if(!World::getWorld()->isRacePhase()) return;
+
+    if (GT3::NEW_HUD && !isSpectatorCam)
+    {
+        FontDrawer::startBatching();
+        GT3::renderHud(kart, viewport, dt);
+        FontDrawer::endBatching();
+        return;
+    }
 
     FontDrawer::startBatching();
     if (Camera::getActiveCamera()->getMode() != Camera::CM_SPECTATOR_TOP_VIEW)

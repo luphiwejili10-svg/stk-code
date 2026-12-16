@@ -78,9 +78,12 @@ for k in sorted(cps):
     lines.append((best,p1,p2)); print(k,'-> quad',best)
 
 # ---- scene.xml
-sx=['<?xml version="1.0"?>','<scene>',f'  <track model="main.spm" x="0" y="0" z="0">','  </track>']
+sx=['<?xml version="1.0"?>','<scene>',f'  <track model="main.spm" x="0" y="0" z="0">']
+# Solid scenery goes inside <track> as static-object: that is what makes it part of the
+# collision mesh. (A top-level <object> without shape="exact" has NO collision.)
 for g in ('walls','pits'):
-    sx.append(f'  <object type="mesh" model="{g}.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="static"/>')
+    sx.append(f'    <static-object model="{g}.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1"/>')
+sx.append('  </track>')
 for g in groups:
     if g in('main','walls','pits'): continue
     sx.append(f'  <object type="mesh" model="{g}.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>')

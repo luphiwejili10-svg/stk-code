@@ -19,6 +19,9 @@ namespace GT3
     static const float EYE_X = -0.12f;
     static const float EYE_Y =  1.00f;
     static const float EYE_Z = -0.12f;
+
+    /** Replace the stock HUD with the GT3 HUD (src/gt3/gt3_hud.cpp). */
+    static const bool NEW_HUD = true;
 }   // namespace GT3
 
 #endif
