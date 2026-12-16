@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<materials>
+  <material name="Glass.png" compositing="blend"/>
+  <material name="Water.png" compositing="blend"/>
+  <material name="Cloud.png" compositing="blend"/>
+  <material name="Terrain_Grass.png" max-speed="0.70" slowdown-time="0.50"/>
+  <material name="Verge_Grass.png" max-speed="0.75" slowdown-time="0.50"/>
+  <material name="Terrain_Sand.png" max-speed="0.50" slowdown-time="0.50"/>
+  <material name="Gravel.png" max-speed="0.45" slowdown-time="0.50"/>
+</materials>

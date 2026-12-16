@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<scene>
+  <track model="main.spm" x="0" y="0" z="0">
+  </track>
+  <object type="mesh" model="walls.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="static"/>
+  <object type="mesh" model="stands.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <object type="mesh" model="attractions.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <object type="mesh" model="forest.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <object type="mesh" model="far.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <object type="mesh" model="paddock.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <object type="mesh" model="pits.spm" xyz="0 0 0" hpr="0 0 0" scale="1 1 1" interaction="ghost"/>
+  <sun fog="true" fog-color="170 195 225" fog-max="0.6" fog-start="400.0" fog-end="3500.0" xyz="-300 600 -200" sun-diffuse="255 244 225" ambient="120 125 135"/>
+  <sky-color rgb="140 185 235"/>
+  <camera far="4500.0"/>
+  <default-start karts-per-row="2" forwards-distance="8.0" sidewards-distance="5.7" upwards-distance="0.6"/>
+  <checks>
+    <check-lap kind="lap" same-group="0" other-ids="1"/>
+    <check-line kind="activate" other-ids="2" p1="515.26 -8.37 10.85" p2="515.26 -8.37 -10.85" same-group="1"/>
+    <check-line kind="activate" other-ids="3" p1="1028.56 -18.62 45.59" p2="1038.88 -18.62 26.49" same-group="2"/>
+    <check-line kind="activate" other-ids="4" p1="1132.55 -22.75 507.08" p2="1152.50 -22.75 515.63" same-group="3"/>
+    <check-line kind="activate" other-ids="5" p1="990.74 -12.74 531.81" p2="987.37 -12.74 553.26" same-group="4"/>
+    <check-line kind="activate" other-ids="6" p1="455.45 4.10 530.71" p2="455.44 4.10 552.42" same-group="5"/>
+    <check-line kind="activate" other-ids="7" p1="-72.07 -24.22 568.17" p2="-72.07 -24.22 589.87" same-group="6"/>
+    <check-line kind="activate" other-ids="0" p1="-307.96 -28.22 262.68" p2="-329.67 -28.22 262.68" same-group="7"/>
+  </checks>
+</scene>

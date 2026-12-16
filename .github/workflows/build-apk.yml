@@ -100,6 +100,9 @@ jobs:
         working-directory: android
         run: ./generate_assets.sh
 
+      - name: Add GT3 car and track
+        run: .github/scripts/add-gt3-content.sh
+
       - name: Build native dependencies
         working-directory: android
         run: ./make_deps.sh
