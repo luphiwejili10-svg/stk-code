@@ -18,6 +18,7 @@
 //  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "karts/kart.hpp"
+#include "gt3/gt3_config.hpp"
 
 #include "audio/sfx_manager.hpp"
 #include "audio/sfx_base.hpp"
@@ -384,6 +385,9 @@ void Kart::reset()
     m_ticks_last_zipper    = 0;
     m_speed                = 0.0f;
     m_current_lean         = 0.0f;
+    m_gt3_pitch            = 0.0f;
+    m_gt3_roll             = 0.0f;
+    m_gt3_prev_vel         = Vec3(0, 0, 0);
     m_falling_time         = 0.0f;
     m_view_blocked_by_plunger = 0;
     m_has_caught_nolok_bubblegum = false;
@@ -2631,6 +2635,18 @@ void Kart::updatePhysics(int ticks)
 
     updateEnginePowerAndBrakes(ticks);
 
+    // GT3 mod: aerodynamic downforce keeps the car on the ground at speed.
+    if (GT3::DOWNFORCE_COEF > 0.0f && !m_flying &&
+        m_kart_properties->getEngineMaxSpeed() > GT3::GT3_MIN_TOP_SPEED)
+    {
+        const float v = getSpeed();
+        if (v > 5.0f)
+        {
+            Vec3 up = getTrans().getBasis().getColumn(1);
+            m_body->applyCentralForce(up * (-GT3::DOWNFORCE_COEF * v * v));
+        }
+    }
+
     // apply flying physics if relevant
     if (m_flying)
         updateFlying();
@@ -3368,8 +3384,33 @@ void Kart::updateGraphics(float dt)
     center_shift = getSmoothedTrans().getBasis() * center_shift;
 
     float heading = m_skidding->getVisualSkidRotation();
+
+    // GT3 mod: tilt the body with braking, acceleration and cornering. The
+    // acceleration is taken from the change of velocity, in the car's frame.
+    float gt3_pitch_target = 0.0f, gt3_roll_target = 0.0f;
+    if (GT3::BODY_TILT && dt > 0.0f &&
+        m_kart_properties->getEngineMaxSpeed() > GT3::GT3_MIN_TOP_SPEED)
+    {
+        Vec3 vel = getVelocity();
+        Vec3 acc = (vel - m_gt3_prev_vel) / dt;
+        m_gt3_prev_vel = vel;
+        if (isOnGround())
+        {
+            Vec3 a = getSmoothedTrans().getBasis().transpose() * acc;
+            const float g = 9.80665f;
+            float along = std::max(-GT3::TILT_MAX_G, std::min(GT3::TILT_MAX_G, a.getZ() / g));
+            float lat   = std::max(-GT3::TILT_MAX_G, std::min(GT3::TILT_MAX_G, a.getX() / g));
+            const float deg = 3.14159265f / 180.0f;
+            gt3_pitch_target = -along * GT3::PITCH_DEG_PER_G * deg;   // braking: nose down
+            gt3_roll_target  =  lat   * GT3::ROLL_DEG_PER_G  * deg;   // outside rises
+        }
+        float f = std::min(1.0f, dt * GT3::TILT_RESPONSE);
+        m_gt3_pitch += (gt3_pitch_target - m_gt3_pitch) * f;
+        m_gt3_roll  += (gt3_roll_target  - m_gt3_roll ) * f;
+    }
+
     Moveable::updateGraphics(center_shift,
-        btQuaternion(heading, 0, -m_current_lean));
+        btQuaternion(heading, m_gt3_pitch, -m_current_lean + m_gt3_roll));
 
     static video::SColor pink(255, 255, 133, 253);
     static video::SColor green(255, 61, 87, 23);

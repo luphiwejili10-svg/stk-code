@@ -214,6 +214,11 @@ protected:
     /** Current leaning of the kart. */
     float        m_current_lean;
 
+    /** GT3 mod: smoothed body tilt (radians) and last velocity (for accel). */
+    float        m_gt3_pitch;
+    float        m_gt3_roll;
+    Vec3         m_gt3_prev_vel;
+
     /** To prevent using nitro in too short bursts */
     int8_t        m_min_nitro_ticks;
 
